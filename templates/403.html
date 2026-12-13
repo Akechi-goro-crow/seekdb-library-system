@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}无权访问 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="error-view">
+  <span class="error-view__icon" aria-hidden="true">{{ icon('shield-alert', 24) }}</span>
+  <h1>无权访问</h1>
+  <p class="error-view__desc">当前账号没有执行该操作的权限，请返回或用管理员账号登录。</p>
+  <a class="btn" href="{{ url_for('index') }}">返回首页</a>
+</div>
+{% endblock %}

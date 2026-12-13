@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}读者管理 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>读者管理</h1>
+    <p class="page-sub">新增读者、调整借阅资格</p>
+  </div>
+</div>
+
+<div class="card">
+  <h2 class="card__title">新增读者</h2>
+  <form method="post" action="{{ url_for('reader_new') }}" class="reader-form">
+    <div class="field">
+      <label class="field__label" for="new-username">账号</label>
+      <input id="new-username" type="text" name="username" placeholder="例如：dave" required>
+    </div>
+    <div class="field">
+      <label class="field__label" for="new-real-name">姓名</label>
+      <input id="new-real-name" type="text" name="real_name" placeholder="例如：陈思" required>
+    </div>
+    <div class="field">
+      <label class="field__label" for="new-password">初始密码</label>
+      <input id="new-password" type="password" name="password" placeholder="设置登录密码" required>
+    </div>
+    <div class="field">
+      <label class="field__label" for="new-max-borrow">借阅上限</label>
+      <input id="new-max-borrow" type="number" name="max_borrow" value="3" min="1" max="10">
+    </div>
+    <button type="submit" class="btn reader-form__submit">
+      {{ icon('plus', 16) }}<span>新增读者</span>
+    </button>
+  </form>
+</div>
+
+<div class="section">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th class="col-id">编号</th>
+          <th>账号</th>
+          <th>姓名</th>
+          <th>角色</th>
+          <th class="col-num">借阅上限</th>
+          <th class="col-num">在借</th>
+          <th>资格</th>
+          <th class="col-actions">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for u in rows %}
+        <tr>
+          <td class="col-id" data-label="编号">{{ u.user_id }}</td>
+          <td data-label="账号">{{ u.username }}</td>
+          <td class="td-title">
+            <span class="reader-name">
+              <span class="avatar avatar--sm" aria-hidden="true">{{ u.real_name[:1] }}</span>
+              <span class="cell-title">{{ u.real_name }}</span>
+            </span>
+          </td>
+          <td data-label="角色">
+            {% if u.role == 'admin' %}
+              <span class="tag tag--plain">管理员</span>
+            {% else %}
+              读者
+            {% endif %}
+          </td>
+          <td class="col-num" data-label="借阅上限">{{ u.max_borrow }}</td>
+          <td class="col-num" data-label="在借">{{ u.borrowing }}</td>
+          <td data-label="资格">
+            {% if u.can_borrow %}
+              <span class="tag tag--ok">正常</span>
+            {% else %}
+              <span class="tag tag--danger">已冻结</span>
+            {% endif %}
+          </td>
+          {% if u.role != 'admin' %}
+          <td class="col-actions td-actions" data-label="">
+            <div class="actions">
+              <form method="post" action="{{ url_for('reader_toggle', user_id=u.user_id) }}">
+                <button type="submit" class="btn btn--secondary btn--sm">
+                  {{ icon('lock' if u.can_borrow else 'lock-open', 15) }}
+                  <span>{{ '冻结' if u.can_borrow else '恢复' }}</span>
+                </button>
+              </form>
+            </div>
+          </td>
+          {% else %}
+          <td class="col-actions" data-label="操作">
+            <span class="muted small">—</span>
+          </td>
+          {% endif %}
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="8" class="empty">
+            <div class="empty__inner">
+              <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+              <span class="empty__text">暂无读者数据</span>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

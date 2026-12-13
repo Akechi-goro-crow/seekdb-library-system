@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}智能找书 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>智能找书</h1>
+    <p class="page-sub">用一句话描述你想看的书，系统按语义检索馆藏；结果会带出类别和实时可借数量。</p>
+  </div>
+</div>
+
+<form class="search-bar" method="get">
+  <div class="input-icon search-bar__field">
+    {{ icon('search', 20) }}
+    <input type="text" name="q" value="{{ q }}" autofocus
+           placeholder="例如：想找讨论人工智能与未来社会的科幻小说"
+           aria-label="描述你想找的书">
+  </div>
+  <button type="submit" class="btn search-bar__submit">检索</button>
+</form>
+
+{% if not q %}
+<div class="search-examples">
+  <span class="search-examples__label">试试这样找：</span>
+  {% for sample in ['人工智能与未来社会的科幻小说', '明代历史', '适合入门的数据库教材'] %}
+    <a class="btn btn--secondary btn--sm" href="{{ url_for('search', q=sample) }}">{{ sample }}</a>
+  {% endfor %}
+</div>
+{% else %}
+  <div class="results-head">
+    <h2>“{{ q }}”的检索结果</h2>
+    <span class="results-count">共 {{ results|length }} 条</span>
+  </div>
+
+  {% if results %}
+  <div class="result-list">
+    {% for b in results %}
+    <article class="result">
+      <div class="result__top">
+        <span class="result__rank">{{ loop.index }}</span>
+        <div class="result__title">{{ b.title }}</div>
+        <span class="tag tag--plain">相似度距离 {{ '%.4f'|format(b.distance) }}</span>
+      </div>
+
+      <div class="result__body">
+        <div class="result__meta">
+          {{ b.author or '佚名' }} · {{ b.cate_name or '未分类' }} ·
+          可借 <span class="num-strong">{{ b.available }}</span> / 馆藏 {{ b.total }}
+        </div>
+
+        {% if b.intro %}
+        <p class="result__intro">{{ b.intro }}</p>
+        {% endif %}
+
+        <div class="result__foot">
+          {% if user.role == 'admin' and b.status == 'on' %}
+          <form class="inline-form" method="post" action="{{ url_for('borrow') }}">
+            <input type="hidden" name="book_id" value="{{ b.book_id }}">
+            <select name="user_id" class="select--sm" aria-label="选择读者">
+              {% for r in readers %}
+                <option value="{{ r.user_id }}">{{ r.real_name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn--sm"{% if b.available <= 0 %} disabled{% endif %}>
+              {% if b.available > 0 %}{{ icon('arrow-up-right', 15) }}<span>借出</span>{% else %}<span>无库存</span>{% endif %}
+            </button>
+          </form>
+          {% elif b.status != 'on' %}
+          <span class="tag tag--muted">该书已下架，仅保留历史记录</span>
+          {% else %}
+          <span class="result__note">借还手续请到馆藏页由管理员办理</span>
+          {% endif %}
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card empty">
+    <div class="empty__inner">
+      <span class="empty__icon">{{ icon('search-x', 32) }}</span>
+      <span class="empty__text">没有检索到相关图书</span>
+    </div>
+  </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

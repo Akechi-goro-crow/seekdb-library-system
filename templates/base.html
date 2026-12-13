@@ -1,0 +1,113 @@
+{% from "_icons.html" import icon %}
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F6F3">
+  <title>{% block title %}智能图书馆管理系统{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232F4F43' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m16 6 4 14'/%3E%3Cpath d='M12 6v14'/%3E%3Cpath d='M8 8v12'/%3E%3Cpath d='M4 4v16'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="{% if not user %}is-auth{% endif %}">
+{% if user %}
+{% set ep = request.endpoint %}
+<header class="topbar" id="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="{{ url_for('books') }}">
+      {{ icon('library', 20) }}
+      <span>智能图书馆</span>
+    </a>
+
+    <nav class="nav" id="site-nav" aria-label="主导航">
+      <a class="nav__link{% if ep in ('books', 'book_new', 'book_edit') %} is-active{% endif %}"
+         href="{{ url_for('books') }}"{% if ep in ('books', 'book_new', 'book_edit') %} aria-current="page"{% endif %}>
+        {{ icon('book-open', 16) }}<span>馆藏图书</span>
+      </a>
+      <a class="nav__link{% if ep == 'search' %} is-active{% endif %}"
+         href="{{ url_for('search') }}"{% if ep == 'search' %} aria-current="page"{% endif %}>
+        {{ icon('sparkles', 16) }}<span>智能找书</span>
+      </a>
+      <a class="nav__link{% if ep == 'my_borrows' %} is-active{% endif %}"
+         href="{{ url_for('my_borrows') }}"{% if ep == 'my_borrows' %} aria-current="page"{% endif %}>
+        {{ icon('bookmark', 16) }}<span>我的借阅</span>
+      </a>
+      {% if user.role == 'admin' %}
+      <a class="nav__link{% if ep == 'readers' %} is-active{% endif %}"
+         href="{{ url_for('readers') }}"{% if ep == 'readers' %} aria-current="page"{% endif %}>
+        {{ icon('users', 16) }}<span>读者管理</span>
+      </a>
+      <a class="nav__link{% if ep == 'all_borrows' %} is-active{% endif %}"
+         href="{{ url_for('all_borrows') }}"{% if ep == 'all_borrows' %} aria-current="page"{% endif %}>
+        {{ icon('clipboard-list', 16) }}<span>借阅台账</span>
+      </a>
+      <a class="nav__link{% if ep == 'stats' %} is-active{% endif %}"
+         href="{{ url_for('stats') }}"{% if ep == 'stats' %} aria-current="page"{% endif %}>
+        {{ icon('chart-column', 16) }}<span>统计</span>
+      </a>
+      {% endif %}
+
+      <div class="nav__account--mobile">
+        <div class="account__user">
+          <span class="avatar" aria-hidden="true">{{ user.real_name[:1] }}</span>
+          <div class="account__meta">
+            <span class="account__name">{{ user.real_name }}</span>
+            <span class="account__role">{{ '管理员' if user.role == 'admin' else '读者' }}</span>
+          </div>
+        </div>
+        <a class="btn btn--secondary btn--block" href="{{ url_for('logout') }}">
+          {{ icon('log-out', 16) }}<span>退出</span>
+        </a>
+      </div>
+    </nav>
+
+    <div class="account">
+      <div class="account__user">
+        <span class="avatar" aria-hidden="true">{{ user.real_name[:1] }}</span>
+        <div class="account__meta">
+          <span class="account__name">{{ user.real_name }}</span>
+          <span class="account__role">{{ '管理员' if user.role == 'admin' else '读者' }}</span>
+        </div>
+      </div>
+      <a class="btn btn--quiet btn--icon account__logout"
+         href="{{ url_for('logout') }}" aria-label="退出" title="退出">
+        {{ icon('log-out', 18) }}
+      </a>
+    </div>
+
+    <button type="button" class="btn--quiet btn--icon menu-btn" id="menu-toggle"
+            aria-controls="site-nav" aria-expanded="false" aria-label="菜单">
+      {{ icon('menu', 20, 'menu-btn__open') }}
+      {{ icon('x', 20, 'menu-btn__close') }}
+    </button>
+  </div>
+</header>
+{% endif %}
+
+<main class="container">
+  {% block before_flashes %}{% endblock %}
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-stack">
+      {% for cat, msg in messages %}
+      {% set is_err = (cat == 'error') %}
+      <div class="flash {% if is_err %}flash--error{% else %}flash--ok{% endif %}"
+           role="{{ 'alert' if is_err else 'status' }}">
+        <span class="flash__icon">
+          {{ icon('circle-alert' if is_err else 'circle-check', 18) }}
+        </span>
+        <span class="flash__msg">{{ msg }}</span>
+        <button type="button" class="btn--quiet btn--icon flash__close" aria-label="关闭">
+          {{ icon('x', 16) }}
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</body>
+</html>

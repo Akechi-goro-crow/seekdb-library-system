@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}登录 · 智能图书馆管理系统{% endblock %}
+
+{% block before_flashes %}
+<div class="auth-header">
+  <div class="brand-tile" aria-hidden="true">{{ icon('library', 24) }}</div>
+  <h1>登录</h1>
+  <p class="page-sub">智能图书馆管理系统</p>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+  <form method="post">
+    <div class="field">
+      <label class="field__label" for="username">账号</label>
+      <div class="input-icon">
+        {{ icon('user', 16) }}
+        <input id="username" type="text" name="username" autocomplete="username" autofocus>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="password">密码</label>
+      <div class="input-icon">
+        {{ icon('key-round', 16) }}
+        <input id="password" type="password" name="password" autocomplete="current-password">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn--block auth-submit">登录</button>
+  </form>
+</div>
+
+<p class="auth-demo">管理员 admin / admin123 · 读者 alice / 123456</p>
+{% endblock %}

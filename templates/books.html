@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}馆藏图书 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>馆藏图书</h1>
+    <p class="page-sub">
+      {% if user.role == 'admin' %}管理全部馆藏、上下架与出借{% else %}浏览当前可借阅的馆藏{% endif %}
+    </p>
+  </div>
+  {% if user.role == 'admin' %}
+  <div class="page-actions">
+    <a class="btn" href="{{ url_for('book_new') }}">
+      {{ icon('plus', 16) }}<span>录入图书</span>
+    </a>
+  </div>
+  {% endif %}
+</div>
+
+<form class="toolbar" method="get">
+  <div class="input-icon toolbar__search">
+    {{ icon('search', 16) }}
+    <input type="text" name="q" value="{{ q }}" placeholder="按书名或作者筛选" aria-label="按书名或作者筛选">
+  </div>
+  <div class="input-icon toolbar__select">
+    {{ icon('layers', 16) }}
+    <select name="cate" aria-label="按类别筛选">
+      <option value="">全部类别</option>
+      {% for c in cates %}
+        <option value="{{ c.cate_id }}" {% if cate|string == c.cate_id|string %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn--secondary toolbar__btn">筛选</button>
+</form>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="col-id">编号</th>
+        <th>书名</th>
+        <th>作者</th>
+        <th>类别</th>
+        <th class="col-num">可借 / 馆藏</th>
+        <th>状态</th>
+        {% if user.role == 'admin' %}<th class="col-actions">操作</th>{% endif %}
+      </tr>
+    </thead>
+    <tbody>
+    {% for b in books %}
+      <tr>
+        <td class="col-id td-hide-mobile" data-label="编号">{{ b.book_id }}</td>
+        <td class="td-title">
+          <div class="cell-title">{{ b.title }}</div>
+          {% if b.subject %}<div class="cell-meta">{{ b.subject }}</div>{% endif %}
+        </td>
+        <td data-label="作者">{{ b.author or '—' }}</td>
+        <td data-label="类别">{{ b.cate_name or '—' }}</td>
+        <td class="col-num" data-label="可借 / 馆藏">
+          <span><span class="num-strong">{{ b.available }}</span><span class="num-muted"> / {{ b.total }}</span></span>
+        </td>
+        <td data-label="状态">
+          {% if b.status == 'off' %}
+            <span class="tag tag--muted">已下架</span>
+          {% elif b.is_public %}
+            <span class="tag tag--ok">在架</span>
+          {% else %}
+            <span class="tag tag--caution">内部</span>
+          {% endif %}
+        </td>
+        {% if user.role == 'admin' %}
+        <td class="col-actions td-actions" data-label="">
+          <div class="actions">
+            {% if b.status == 'on' %}
+            <form class="inline-form" method="post" action="{{ url_for('borrow') }}">
+              <input type="hidden" name="book_id" value="{{ b.book_id }}">
+              <select name="user_id" class="select--sm" aria-label="选择读者">
+                {% for r in readers %}
+                  <option value="{{ r.user_id }}">{{ r.real_name }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn--sm"{% if b.available <= 0 %} disabled{% endif %}>
+                {% if b.available > 0 %}{{ icon('arrow-up-right', 15) }}<span>借出</span>{% else %}<span>无库存</span>{% endif %}
+              </button>
+            </form>
+            {% else %}
+            <span class="muted small">已下架，不可出借</span>
+            {% endif %}
+
+            <span class="actions__divider" aria-hidden="true"></span>
+
+            <a class="btn btn--quiet btn--icon btn--sm"
+               href="{{ url_for('book_edit', book_id=b.book_id) }}"
+               aria-label="编辑" title="编辑">{{ icon('pencil', 16) }}</a>
+
+            {% if b.status == 'on' %}
+            <form method="post" action="{{ url_for('book_off_shelf', book_id=b.book_id) }}"
+                  onsubmit="return confirm('确认下架《{{ b.title }}》？借阅历史会保留。');">
+              <button type="submit" class="btn--quiet btn--icon btn--sm"
+                      aria-label="下架" title="下架">{{ icon('archive', 16) }}</button>
+            </form>
+            {% else %}
+            <form method="post" action="{{ url_for('book_on_shelf', book_id=b.book_id) }}">
+              <button type="submit" class="btn--quiet btn--icon btn--sm"
+                      aria-label="上架" title="上架">{{ icon('archive-restore', 16) }}</button>
+            </form>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('book_delete', book_id=b.book_id) }}"
+                  onsubmit="return confirm('确认删除《{{ b.title }}》？只有无借阅历史的图书才能删除。');">
+              <button type="submit" class="btn--quiet btn--icon btn--sm is-danger"
+                      aria-label="删除" title="删除">{{ icon('trash-2', 16) }}</button>
+            </form>
+          </div>
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="{{ 7 if user.role == 'admin' else 6 }}" class="empty">
+          <div class="empty__inner">
+            <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+            <span class="empty__text">没有符合条件的图书</span>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

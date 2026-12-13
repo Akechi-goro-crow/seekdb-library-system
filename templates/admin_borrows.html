@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}借阅台账 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>借阅台账</h1>
+    <p class="page-sub">全部借阅记录与办理操作</p>
+  </div>
+</div>
+
+<div class="toolbar">
+  <nav class="segmented" aria-label="按状态筛选">
+    {% for val, label in [('', '全部'), ('borrowed', '在借'), ('returned', '已归还'), ('lost', '丢失'), ('damaged', '损坏')] %}
+      <a class="segmented__item{% if status == val %} is-active{% endif %}"
+         href="{{ url_for('all_borrows', status=val) if val else url_for('all_borrows') }}"
+         {% if status == val %}aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th class="col-id">单号</th>
+        <th>读者</th>
+        <th>书名</th>
+        <th>借出</th>
+        <th>应还</th>
+        <th>状态</th>
+        <th class="col-num">续借</th>
+        <th class="col-actions">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      <tr{% if r.status == 'borrowed' and r.is_overdue %} class="is-overdue"{% endif %}>
+        <td class="col-id" data-label="单号">{{ r.borrow_id }}</td>
+        <td data-label="读者">
+          <div>
+            <div class="cell-title">{{ r.real_name }}</div>
+            <div class="cell-meta">{{ r.username }}</div>
+          </div>
+        </td>
+        <td class="td-title">
+          <div class="cell-title">{{ r.title }}</div>
+        </td>
+        <td class="col-date" data-label="借出">{{ r.borrow_at.strftime('%m-%d') }}</td>
+        <td class="col-date col-due" data-label="应还">{{ r.due_at.strftime('%m-%d') }}</td>
+        <td data-label="状态">
+          {% if r.status == 'borrowed' %}
+            {% if r.is_overdue %}
+              <span class="tag tag--danger">逾期</span>
+            {% else %}
+              <span class="tag tag--ok">在借</span>
+            {% endif %}
+          {% elif r.status == 'returned' %}
+            <span class="tag tag--muted">已还</span>
+          {% elif r.status == 'lost' %}
+            <span class="tag tag--danger">丢失</span>
+          {% else %}
+            <span class="tag tag--danger">损坏</span>
+          {% endif %}
+        </td>
+        <td class="col-num" data-label="续借">{{ r.renew_count }}</td>
+        {% if r.status == 'borrowed' %}
+        <td class="col-actions td-actions" data-label="">
+          <div class="actions">
+            <form method="post" action="{{ url_for('return_book', borrow_id=r.borrow_id) }}">
+              <button type="submit" class="btn btn--secondary btn--sm">
+                {{ icon('undo-2', 15) }}<span>办理归还</span>
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('renew', borrow_id=r.borrow_id) }}">
+              <button type="submit" class="btn--quiet btn--icon btn--sm"
+                      aria-label="续借" title="续借"
+                      {% if r.is_overdue or r.renew_count >= 2 %}disabled{% endif %}>
+                {{ icon('calendar-plus', 16) }}
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('mark_lost', borrow_id=r.borrow_id) }}">
+              <input type="hidden" name="status" value="lost">
+              <button type="submit" class="btn--quiet btn--icon btn--sm is-danger"
+                      aria-label="登记丢失" title="登记丢失">
+                {{ icon('triangle-alert', 16) }}
+              </button>
+            </form>
+          </div>
+        </td>
+        {% else %}
+        <td class="col-actions" data-label="操作">
+          <span class="muted small">—</span>
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="8" class="empty">
+          <div class="empty__inner">
+            <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+            <span class="empty__text">暂无记录</span>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

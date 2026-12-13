@@ -1,0 +1,4 @@
+pyseekdb==1.4.1
+pylibseekdb==1.4.1.post2
+sentence-transformers==6.3.0
+flask==3.1.3

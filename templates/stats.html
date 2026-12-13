@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}统计 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>统计</h1>
+    <p class="page-sub">馆藏、借阅与逾期概览</p>
+  </div>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-card__label">图书种类</div>
+    <div class="kpi-card__value">{{ summary.book_kinds }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__label">馆藏册数</div>
+    <div class="kpi-card__value">{{ summary.copies }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__label">读者人数</div>
+    <div class="kpi-card__value">{{ summary.readers }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__label">在借</div>
+    <div class="kpi-card__value">{{ summary.borrowing }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-card__label">逾期</div>
+    <div class="kpi-card__value{% if summary.overdue > 0 %} kpi-card__value--danger{% endif %}">{{ summary.overdue }}</div>
+    {% if summary.overdue > 0 %}
+    <span class="tag tag--danger kpi-card__tag">需处理</span>
+    {% endif %}
+  </div>
+</div>
+
+<section class="section">
+  <h2>分类藏书与可借情况</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>类别</th>
+          <th class="col-num">种类</th>
+          <th class="col-num">馆藏册数</th>
+          <th class="col-num">可借册数</th>
+          <th class="col-num">借出率</th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for c in by_cate %}
+        {% set pct = ((c.total - c.available) / c.total * 100) | round(1) if c.total else none %}
+        <tr>
+          <td class="td-title">
+            <div class="cell-title">{{ c.name }}</div>
+          </td>
+          <td class="col-num" data-label="种类">{{ c.kinds }}</td>
+          <td class="col-num" data-label="馆藏册数">{{ c.total }}</td>
+          <td class="col-num" data-label="可借册数">{{ c.available }}</td>
+          <td class="col-num" data-label="借出率">
+            {% if pct is not none %}
+            <div class="rate-cell">
+              <span class="rate-cell__pct">{{ pct }}%</span>
+              <span class="rate-bar" aria-hidden="true">
+                <span class="rate-bar__fill" style="--p: {{ pct }}%"></span>
+              </span>
+            </div>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="section stats-split">
+  <div>
+    <h2>热门图书（按借阅次数）</h2>
+    <div class="list-card">
+      {% for h in hot %}
+      <div class="list-row">
+        <div class="list-row__left">
+          <span class="list-row__rank{% if loop.first %} list-row__rank--top{% endif %}">{{ loop.index }}</span>
+          <span class="list-row__title">{{ h.title }}</span>
+        </div>
+        <span class="list-row__val">{{ h.times }} 次</span>
+      </div>
+      {% else %}
+      <div class="empty">
+        <div class="empty__inner">
+          <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+          <span class="empty__text">暂无借阅数据</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div>
+    <h2>借阅记录状态分布</h2>
+    <div class="list-card">
+      {% for s in status_count %}
+      <div class="list-row">
+        {% if s.status == 'borrowed' %}
+          <span class="tag tag--ok">在借</span>
+        {% elif s.status == 'returned' %}
+          <span class="tag tag--muted">已归还</span>
+        {% elif s.status == 'lost' %}
+          <span class="tag tag--danger">丢失</span>
+        {% else %}
+          <span class="tag tag--danger">损坏</span>
+        {% endif %}
+        <span class="list-row__val">{{ s.c }} 条</span>
+      </div>
+      {% else %}
+      <div class="empty">
+        <div class="empty__inner">
+          <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+          <span class="empty__text">暂无借阅数据</span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}我的借阅 · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>我的借阅</h1>
+    {% if user.role != 'admin' %}
+    <p class="page-sub">这里只显示你本人的借阅记录，借书、还书和续借均由图书馆管理员办理。</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>书名</th>
+        <th>类别</th>
+        <th>借阅日期</th>
+        <th>应还日期</th>
+        <th>状态</th>
+        <th class="col-num">续借</th>
+        <th class="col-actions">操作</th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for r in rows %}
+      {% set overdue = (r.status == 'borrowed' and r.due_at < now) %}
+      <tr{% if overdue %} class="is-overdue"{% endif %}>
+        <td class="td-title">
+          <div class="cell-title">{{ r.title }}</div>
+        </td>
+        <td data-label="类别">{{ r.cate_name or '—' }}</td>
+        <td class="col-date" data-label="借阅日期">{{ r.borrow_at.strftime('%Y-%m-%d') }}</td>
+        <td class="col-date col-due" data-label="应还日期">{{ r.due_at.strftime('%Y-%m-%d') }}</td>
+        <td data-label="状态">
+          {% if r.status == 'borrowed' %}
+            {% if overdue %}
+              <span class="tag tag--danger">已逾期</span>
+            {% else %}
+              <span class="tag tag--ok">在借</span>
+            {% endif %}
+          {% elif r.status == 'returned' %}
+            <span class="tag tag--muted">已归还</span>
+          {% elif r.status == 'lost' %}
+            <span class="tag tag--danger">丢失</span>
+          {% else %}
+            <span class="tag tag--danger">损坏</span>
+          {% endif %}
+        </td>
+        <td class="col-num" data-label="续借">{{ r.renew_count }} / 2</td>
+        {% if r.status == 'borrowed' and user.role == 'admin' %}
+        <td class="col-actions td-actions" data-label="">
+          <div class="actions">
+            <form method="post" action="{{ url_for('return_book', borrow_id=r.borrow_id) }}">
+              <button type="submit" class="btn btn--secondary btn--sm">
+                {{ icon('undo-2', 15) }}<span>归还</span>
+              </button>
+            </form>
+            <form method="post" action="{{ url_for('renew', borrow_id=r.borrow_id) }}">
+              <button type="submit" class="btn btn--secondary btn--sm"
+                {% if overdue or r.renew_count >= 2 %}disabled{% endif %}>
+                {{ icon('calendar-plus', 15) }}<span>续借</span>
+              </button>
+            </form>
+          </div>
+        </td>
+        {% else %}
+        <td class="col-actions" data-label="操作">
+          {% if r.status == 'borrowed' %}
+            <span class="muted small">由管理员办理</span>
+          {% else %}
+            <span class="muted small">—</span>
+          {% endif %}
+        </td>
+        {% endif %}
+      </tr>
+    {% else %}
+      <tr>
+        <td colspan="7" class="empty">
+          <div class="empty__inner">
+            <span class="empty__icon">{{ icon('inbox', 32) }}</span>
+            <span class="empty__text">暂无借阅记录</span>
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

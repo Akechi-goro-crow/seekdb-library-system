@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}{{ '编辑图书' if book and book.book_id else '录入图书' }} · 智能图书馆管理系统{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ url_for('books') }}">
+  {{ icon('arrow-left', 16) }}<span>返回馆藏</span>
+</a>
+
+<div class="page-head">
+  <div>
+    <h1>{{ '编辑图书' if book and book.book_id else '录入图书' }}</h1>
+  </div>
+</div>
+
+<div class="card form-card">
+  <form method="post">
+    <div class="form-grid">
+      <div class="field span-2">
+        <label class="field__label" for="title">
+          <span>书名</span>
+          <span class="req" aria-hidden="true">*</span>
+        </label>
+        <input id="title" type="text" name="title" value="{{ book.title if book else '' }}" required>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="author">作者</label>
+        <input id="author" type="text" name="author" value="{{ book.author if book else '' }}">
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="cate_id">类别</label>
+        <select id="cate_id" name="cate_id">
+          <option value="">未分类</option>
+          {% for c in cates %}
+            <option value="{{ c.cate_id }}"
+              {% if book and book.cate_id and book.cate_id|string == c.cate_id|string %}selected{% endif %}>
+              {{ c.name }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="field span-2">
+        <label class="field__label" for="subject">主题</label>
+        <input id="subject" type="text" name="subject" value="{{ book.subject if book else '' }}"
+               placeholder="例如：人工智能 未来社会 科幻">
+        <p class="hint">用空格分隔关键词，用于语义检索</p>
+      </div>
+
+      <div class="field span-2">
+        <label class="field__label" for="intro">简介</label>
+        <textarea id="intro" name="intro">{{ book.intro if book else '' }}</textarea>
+        <p class="hint">用于语义检索</p>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="total">馆藏量</label>
+        <input id="total" type="number" name="total" class="input-narrow" min="0"
+               value="{{ book.total if book else 1 }}">
+      </div>
+
+      <div class="field span-2">
+        <label class="check-panel" for="is_public">
+          <input id="is_public" type="checkbox" name="is_public"
+            {% if not book or book.is_public %}checked{% endif %}>
+          <span>
+            <span class="check-panel__title">对读者公开</span>
+            <span class="check-panel__desc">取消勾选则仅管理员可见、不进入读者检索范围</span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-footer">
+      <a class="btn btn--secondary" href="{{ url_for('books') }}">返回</a>
+      <button type="submit" class="btn">保存</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
